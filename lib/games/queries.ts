@@ -311,28 +311,9 @@ export function plainAvatar(nickname: string): RosterAvatar {
   };
 }
 
-/**
- * SEATS IN RENDER ORDER: everybody with a name first, guests after them.
- *
- * The frames' game boxes are a row of overlapping faces, and a row that
- * alternates between faces and monograms reads as a rendering fault rather
- * than as a group. Guests last keeps the recognisable half of the row
- * together, which is the whole reason the sort exists.
- *
- * Within each half the order is by name, then by owner, then by index —
- * deterministic, because `game_roster_public` has no ordering guarantee of its
- * own and a row whose avatars reshuffle between requests looks broken.
- */
-export function sortRoster(seats: RosterAvatar[]): RosterAvatar[] {
-  return [...seats].sort((a, b) => {
-    if (a.isGuest !== b.isGuest) return a.isGuest ? 1 : -1;
-    const byName = (a.nickname ?? "").localeCompare(b.nickname ?? "");
-    if (byName !== 0) return byName;
-    const byOwner = (a.guestOf ?? "").localeCompare(b.guestOf ?? "");
-    if (byOwner !== 0) return byOwner;
-    return (a.guestIndex ?? 0) - (b.guestIndex ?? 0);
-  });
-}
+/** Moved to `lib/games/lineup.ts` with the lineup's count pairing (29 Nov 2026). */
+import { sortRoster } from "@/lib/games/lineup";
+export { sortRoster };
 
 export interface GameOrganizer {
   /** Published on the card and the detail for anyone. */

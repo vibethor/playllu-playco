@@ -1,5 +1,6 @@
 import { pitchHours } from "@/lib/home/pitchHours";
 import type { BookingWithGame } from "@/lib/booking/queries";
+import { countsAsPlayed } from "@/lib/games/played";
 
 /**
  * The three numbers at the top of a profile.
@@ -27,36 +28,18 @@ export interface ProfileStats {
 }
 
 /**
- * WHAT COUNTS AS A GAME PLAYED, and it is not a judgement call — it is
- * migration 39's definition, restated so the two cannot drift.
- *
- * `game_roster_public.games_played` publishes exactly this figure beside a
- * nickname on every game page. If the profile counted anything else, a player
- * would read one number under their own face and a different one beside their
- * own name on a roster, and neither would be wrong enough to explain.
- *
- * The definition is BOOKING HELD × GAME HAPPENED, and each half is load-bearing:
- *
- *   - `reserved`/`confirmed` and not `cancelled`/`expired` — the spot was held
- *     to the end.
- *   - `played`/`settled` and not `published`/`full` — the game has happened.
- *     A counter that rises when you book is a counter measuring intent.
- *
- * ATTENDANCE IS DELIBERATELY NOT CONSULTED, though `bookings.attendance` exists
- * and holds `present`/`no_show`. It is null until an organizer settles a game,
- * so counting on it would make a player's own history depend on how promptly
- * somebody else did admin — the number would drop for weeks and then return.
- * The no-show count is its own figure on the admin player detail, where it is
- * about conduct rather than about how much football someone has played.
+ * WHAT COUNTS AS A GAME PLAYED: `lib/games/played.ts`, the one rule the lineup,
+ * the public profile, players met and this page all share (29 Nov 2026). It
+ * was `played`/`settled` only here, so a game finished last night counted on
+ * one screen and not on another until the nightly sweep ran.
  */
-const PLAYED_BOOKING_STATUSES = new Set(["reserved", "confirmed"]);
-const PLAYED_GAME_STATUSES = new Set(["played", "settled"]);
-
-export function profileStats(rows: BookingWithGame[]): ProfileStats {
-  const played = rows.filter(
-    ({ booking, game }) =>
-      PLAYED_BOOKING_STATUSES.has(booking.status) &&
-      PLAYED_GAME_STATUSES.has(game.status),
+export function profileStats(rows: BookingWithGame[], now = Date.now()): ProfileStats {
+  const played = rows.filter(({ booking, game }) =>
+    countsAsPlayed(
+      booking.status,
+      { status: game.status, startsAt: game.starts_at, durationMinutes: game.duration_minutes },
+      now,
+    ),
   );
 
   /*

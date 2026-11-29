@@ -8,11 +8,12 @@ function row(
   hoursFromNow: number,
   status: string,
   attendance: string | null = null,
+  gameStatus = "published",
 ): BookingWithGame {
   const startsAt = new Date(NOW + hoursFromNow * 3_600_000).toISOString();
   return {
     booking: { id: `b${hoursFromNow}`, status, attendance } as never,
-    game: { id: `g${hoursFromNow}`, starts_at: startsAt, duration_minutes: 90 } as never,
+    game: { id: `g${hoursFromNow}`, starts_at: startsAt, duration_minutes: 90, status: gameStatus } as never,
     canCancel: false,
     refundable: true,
   };
@@ -43,10 +44,29 @@ describe("splitHistory", () => {
     expect(past).toHaveLength(0);
   });
 
-  it("keeps a cancelled booking on a past game out of the played count", () => {
+  it("keeps a cancelled booking on a past game out of Already played and the count", () => {
+    // The owner, 29 Nov 2026: Already played listed games Jay had cancelled out
+    // of, so the list said four while the count said two.
     const { past, gamesPlayed } = splitHistory([row(-24, "cancelled")], NOW);
-    expect(past).toHaveLength(1);
+    expect(past).toHaveLength(0);
     expect(gamesPlayed).toBe(0);
+  });
+
+  it("keeps a game we cancelled out of Already played", () => {
+    const { past } = splitHistory([row(-24, "confirmed", null, "cancelled")], NOW);
+    expect(past).toHaveLength(0);
+  });
+
+  it("lists exactly the games it counts", () => {
+    const rows = [
+      row(-72, "confirmed", null, "settled"),
+      row(-48, "cancelled", null, "settled"),
+      row(-24, "confirmed", null, "full"),
+      row(-12, "cancelled", null, "cancelled"),
+    ];
+    const { past, gamesPlayed } = splitHistory(rows, NOW);
+    expect(past).toHaveLength(2);
+    expect(gamesPlayed).toBe(past.length);
   });
 
   it("counts every booking on a finished game as played, whatever attendance was once marked", () => {
