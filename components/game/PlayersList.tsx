@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { CountryFlag, hasFlag } from "@/components/flags/CountryFlag";
 import { GuestIcon } from "@/components/game/GuestIcon";
-import { sortRoster, toRosterAvatar, type RosterAvatar } from "@/lib/games/queries";
+import type { RosterAvatar } from "@/lib/games/queries";
+import { lineupSeats } from "@/lib/games/lineup";
 import { guestLabel, isAnonymousGuest } from "@/lib/roster/guests";
 import { initials } from "@/lib/roster/initials";
 import { avatarUrl } from "@/lib/storage/avatar";
@@ -69,7 +70,9 @@ export async function PlayersList({ rows, supabaseUrl, countries }: PlayersListP
   // Sorted HERE and passed down, so the stack and the named list beneath it
   // agree about the order — and so the `+N` chip swallows the same tail in
   // both. `sortRoster` puts guests last.
-  const seats = sortRoster(rows.map(toRosterAvatar));
+  // Each seat carries its OWN count through the sort (29 Nov 2026: reading
+  // `rows[i]` after sorting put one player's number beside another's name).
+  const seats = lineupSeats(rows);
 
   return (
     <section
@@ -170,13 +173,13 @@ export async function PlayersList({ rows, supabaseUrl, countries }: PlayersListP
                 booking exists only once money has arrived, so there is no
                 anonymous row on this list for the chip to be wrong beside.
               */}
-              {!seat.isGuest && typeof rows[i]?.games_played === "number" && (
+              {!seat.isGuest && seat.gamesPlayed !== null && (
                 <span
                   data-testid="player-games-played"
-                  data-count={rows[i]?.games_played ?? 0}
+                  data-count={seat.gamesPlayed}
                   className="shrink-0 text-[12px] text-muted"
                 >
-                  {gamesPlayedLabel(rows[i]?.games_played ?? 0, locale, t)}
+                  {gamesPlayedLabel(seat.gamesPlayed, locale, t)}
                 </span>
               )}
             </li>

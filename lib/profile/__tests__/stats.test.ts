@@ -16,18 +16,21 @@ function row({
   venueId = "venue-1",
   durationMinutes = 60,
   id = "1",
+  startsAt = "2026-08-01T10:00:00Z",
 }: {
   bookingStatus?: string;
   gameStatus?: string;
   venueId?: string | null;
   durationMinutes?: number | null;
   id?: string;
+  startsAt?: string;
 } = {}): BookingWithGame {
   return {
     booking: { id: `b${id}`, status: bookingStatus } as never,
     game: {
       id: `g${id}`,
       status: gameStatus,
+      starts_at: startsAt,
       venue_id: venueId,
       duration_minutes: durationMinutes,
     } as never,
@@ -36,7 +39,36 @@ function row({
   };
 }
 
+/** Before the default fixture game (10:00 UTC) and after it (an hour, ended 11:00). */
+const BEFORE_GAME = new Date("2026-08-01T09:00:00Z").getTime();
+const AFTER_GAME = new Date("2026-08-01T12:00:00Z").getTime();
+
 describe("profileStats", () => {
+  it("counts a finished game before the nightly sweep has marked it played", () => {
+    // The owner, 29 Nov 2026: last night's game showed on Jay's own profile but
+    // not on his public one, because the public count waited for the sweep.
+
+    // Arrange
+    const rows = [row({ gameStatus: "full" })];
+
+    // Act
+    const stats = profileStats(rows, AFTER_GAME);
+
+    // Assert
+    expect(stats.gamesPlayed).toBe(1);
+  });
+
+  it("never counts a game we cancelled", () => {
+    // Arrange
+    const rows = [row({ gameStatus: "cancelled" })];
+
+    // Act
+    const stats = profileStats(rows, AFTER_GAME);
+
+    // Assert
+    expect(stats.gamesPlayed).toBe(0);
+  });
+
   it("counts a held booking on a game that has been played", () => {
     // Arrange
     const rows = [row({ bookingStatus: "confirmed", gameStatus: "played" })];
@@ -73,7 +105,7 @@ describe("profileStats", () => {
     ];
 
     // Act
-    const stats = profileStats(rows);
+    const stats = profileStats(rows, BEFORE_GAME);
 
     // Assert
     expect(stats.gamesPlayed).toBe(0);

@@ -1,4 +1,4 @@
-import { hasFinished } from "@/lib/games/duration";
+import { hasBeenPlayed as sharedHasBeenPlayed } from "@/lib/games/played";
 import type { BookingStatus, GameStatus } from "@/lib/types/database";
 
 /**
@@ -37,16 +37,12 @@ export interface PlayerActivity {
 
 const HELD: ReadonlySet<BookingStatus> = new Set(["confirmed", "reserved"]);
 
-/**
- * Whether a game has been PLAYED: marked played or settled, or past its FINAL
- * WHISTLE and not cancelled (2026-11-09 — ~~kicked off~~: "a game has been
- * played once it finishes"). The sweep marks it within five minutes; this does
- * not wait for it.
- */
+/** The platform-wide rule (`lib/games/played.ts`), in this module's shape. */
 export function hasBeenPlayed(game: ActivityGame, now: number): boolean {
-  if (game.status === "played" || game.status === "settled") return true;
-  if (game.status === "cancelled" || game.status === "draft") return false;
-  return hasFinished(game.startsAt, game.durationMinutes, now);
+  return sharedHasBeenPlayed(
+    { status: game.status, startsAt: game.startsAt, durationMinutes: game.durationMinutes },
+    now,
+  );
 }
 
 /** A held booking on a played game. ~~Unless marked a no-show~~ — attendance is gone. */
