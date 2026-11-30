@@ -1,5 +1,6 @@
 import { CopyLinkButton } from "@/components/game/CopyLinkButton";
 import { ShareButton } from "@/components/game/ShareButton";
+import { shareLinkUrl } from "@/lib/analytics/shareLink";
 import { getStrings } from "@/lib/i18n/server";
 
 /**
@@ -31,7 +32,7 @@ export async function SharePair({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <CopyLinkButton
-        url={url}
+        url={shareLinkUrl(url, "copy")}
         label={t.games.copyLink}
         copiedMessage={t.toast.linkCopied}
         failedMessage={t.games.copyLinkFailed}

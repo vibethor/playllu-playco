@@ -151,6 +151,9 @@ export function sharedGameId(url: string): string | null {
   return url.match(/\/game\/([^/?#]+)/)?.[1] ?? null;
 }
 
+/** GA4's own value for traffic its "Internal Traffic" data filter excludes. */
+const INTERNAL_TRAFFIC = "internal";
+
 /**
  * THE PLAYER ID, BEFORE THE CONTAINER (2026-11-12, a correction to the GTM v4
  * patch). `SiteEvents` pushes `user_id` from an effect, which runs after
@@ -161,10 +164,23 @@ export function sharedGameId(url: string): string | null {
  *
  * The internal player id, never the email. Serialised with `<` escaped, so no
  * value can close the script tag.
+ *
+ * `internal` (30 Nov 2026) marks a staff session. GTM passes `traffic_type` to
+ * GA4, whose "Internal Traffic" filter leaves those sessions out of the
+ * reports. A filter by IP address cannot do this: staff are on their phones,
+ * on mobile data, at the courts. Absent for a player, so nothing about an
+ * ordinary visit changes.
  */
-export function userIdBootstrapScript(playerId: string | null): string | null {
+export function userIdBootstrapScript(
+  playerId: string | null,
+  { internal = false }: { internal?: boolean } = {},
+): string | null {
   if (!playerId) return null;
-  const entry = JSON.stringify({ user_id: playerId, player_id: playerId }).replace(/</g, "\\u003c");
+  const identity = { user_id: playerId, player_id: playerId };
+  const entry = JSON.stringify(internal ? { ...identity, traffic_type: INTERNAL_TRAFFIC } : identity).replace(
+    /</g,
+    "\\u003c",
+  );
   return `window.dataLayer=window.dataLayer||[];window.dataLayer.push(${entry});`;
 }
 

@@ -175,7 +175,7 @@ export default async function RootLayout({
             carries it (2026-11-12) — see `userIdBootstrapScript`. */}
         {gtmId && player && (
           <Script id="analytics-user" strategy="beforeInteractive">
-            {userIdBootstrapScript(player.id)}
+            {userIdBootstrapScript(player.id, { internal: player.is_admin || Boolean(player.is_organizer) })}
           </Script>
         )}
       </head>

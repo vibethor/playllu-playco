@@ -22,6 +22,32 @@ describe("userIdBootstrapScript — the player id reaches the dataLayer BEFORE t
     expect(pushed).toEqual([{ user_id: id, player_id: id }]);
   });
 
+  it("marks a staff session as internal traffic, so GA4 can leave it out of the numbers", () => {
+    // Arrange
+    const id = "4e450000-0000-0000-0000-000000000013";
+    const pushed: unknown[] = [];
+    const window = { dataLayer: pushed };
+
+    // Act
+    new Function("window", userIdBootstrapScript(id, { internal: true })!)(window);
+
+    // Assert
+    expect(pushed).toEqual([{ user_id: id, player_id: id, traffic_type: "internal" }]);
+  });
+
+  it("says nothing about traffic type for an ordinary player", () => {
+    // Arrange
+    const id = "4e450000-0000-0000-0000-000000000013";
+    const pushed: unknown[] = [];
+    const window = { dataLayer: pushed };
+
+    // Act
+    new Function("window", userIdBootstrapScript(id, { internal: false })!)(window);
+
+    // Assert
+    expect(pushed).toEqual([{ user_id: id, player_id: id }]);
+  });
+
   it("cannot be turned into markup by a hostile value", () => {
     expect(userIdBootstrapScript("</script><script>alert(1)</script>")).not.toContain("</script>");
   });
