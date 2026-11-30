@@ -28,6 +28,7 @@ export function PendingButton({
   variant = "primary",
   className = "",
   disabled = false,
+  pending: pendingProp,
 }: {
   label: string;
   testId: string;
@@ -42,8 +43,15 @@ export function PendingButton({
    * one goes flat.
    */
   disabled?: boolean;
+  /**
+   * For a form submitted with `onSubmit` + `startTransition` (so React keeps the
+   * typed values), where `useFormStatus` never reports pending: pass the
+   * transition's own flag. Omitted, the form's status decides as before.
+   */
+  pending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const formStatus = useFormStatus();
+  const pending = pendingProp ?? formStatus.pending;
 
   const base =
     "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-control px-6 text-body-lg font-bold transition-colors";

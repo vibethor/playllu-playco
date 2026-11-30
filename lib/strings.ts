@@ -1844,6 +1844,9 @@ export const strings = {
     /* Round 30, item 4 — a link that will not resolve says so, in words. */
     venueMapUnreachable:
       "We could not open that Google Maps link — it may have expired, or Maps did not answer. Try pasting the full link from the browser address bar, or type the place name instead.",
+    /** 30 Nov 2026: a Maps link the server could not read no longer blocks the save. */
+    venueMapSavedUnread:
+      "Saved. We couldn't read a location from that Maps link, so the map button opens the link itself.",
     venueMapUnparseable:
       "That link opened, but it carries no location we could read. Open it in Google Maps, copy the address-bar URL, and paste that instead — or just type the place name.",
     startsAtLabel: "Start time",

@@ -10,6 +10,7 @@ import {
   toMapQuery,
 } from "@/lib/venues/mapsLink";
 import { toAdminErrorMessage } from "@/lib/admin/errors";
+import { mapFieldFromOutcome } from "@/lib/venues/mapField";
 import { appCapabilities } from "@/lib/db/capabilities";
 import type { DeleteState } from "@/app/admin/games/[id]/actions";
 import type { TransitionState } from "@/lib/admin/actionState";
@@ -41,7 +42,7 @@ import { VENUE_PHOTOS_BUCKET } from "@/lib/storage/avatar";
 async function resolveMapField(
   raw: string,
 ): Promise<
-  | { ok: true; value: string | null; url: string | null }
+  | { ok: true; value: string | null; url: string | null; unread?: boolean }
   | { ok: false; message: string }
 > {
   const value = raw.trim();
@@ -59,23 +60,14 @@ async function resolveMapField(
 
   if (!isMapsUrl(value)) return { ok: true, value, url: null };
 
-  const outcome = await resolveMapsShareLink(value);
   /*
-   * BOTH HALVES SURVIVE (round 31, item 1). The coordinates go to `map_query`
-   * for everything internal; the ORIGINAL LINK goes to `map_url`, because it
-   * is the only thing that opens Google's named place card. Round 30 kept the
-   * coordinates and threw the provenance away, which is why the player's
-   * button opened a screen labelled with raw numbers.
+   * A LINK NEVER BLOCKS THE SAVE (30 Nov 2026: a Cruzeiro share link the server
+   * could not read refused the whole venue). Read, it keeps the pin; unread, it
+   * keeps the link, which is what the players' map button opens anyway
+   * (`lib/venues/mapField.ts`).
    */
-  if (outcome.ok) return { ok: true, value: outcome.mapQuery, url: value };
-
-  return {
-    ok: false,
-    message:
-      outcome.reason === "unreachable"
-        ? strings.admin.venueMapUnreachable
-        : strings.admin.venueMapUnparseable,
-  };
+  const field = mapFieldFromOutcome(value, await resolveMapsShareLink(value));
+  return { ok: true, value: field.value, url: field.url, unread: field.unread };
 }
 
 /**
@@ -154,6 +146,7 @@ export async function createVenueAction(
   return {
     status: "created",
     venueId: typeof created === "string" ? created : undefined,
+    ...(mapField.unread ? { message: strings.admin.venueMapSavedUnread } : {}),
   };
 }
 
@@ -194,7 +187,7 @@ export async function updateVenueAction(
    * reach the "What's included" block on each of them.
    */
   revalidatePath("/", "layout");
-  return { status: "saved" };
+  return mapField.unread ? { status: "saved", message: strings.admin.venueMapSavedUnread } : { status: "saved" };
 }
 
 /**
