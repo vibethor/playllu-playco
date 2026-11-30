@@ -27,3 +27,30 @@ export function mapFieldFromOutcome(link: string, outcome: ResolveOutcome): MapF
   if (outcome.ok) return { value: outcome.mapQuery, url: link, unread: false };
   return { value: null, url: link, unread: true };
 }
+
+/** The two map columns of a saved venue. */
+export interface StoredMap {
+  map_url: string | null;
+  map_query: string | null;
+}
+
+/**
+ * WHAT THE MAP BOX SHOWS (the owner, 30 Nov 2026: "I want to see what was
+ * originally there, for example the Google Maps link"). The link as pasted
+ * when there is one; the coordinates it resolved to are internal.
+ */
+export function mapFieldDisplay(venue: StoredMap): string {
+  return venue.map_url ?? venue.map_query ?? "";
+}
+
+/**
+ * THE BOX STILL HOLDS THE SAVED LINK, so the saved pin stands. Because the box
+ * now shows the link, every save resubmits it; re-reading it each time would
+ * cost a round trip to Google and could drop a good pin on a bad day. Null
+ * means "read it": the link changed, or no pin was ever read from it.
+ */
+export function storedMapField(raw: string, stored: StoredMap): MapField | null {
+  const link = raw.trim();
+  if (!link || link !== stored.map_url || !stored.map_query) return null;
+  return { value: stored.map_query, url: link, unread: false };
+}

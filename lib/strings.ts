@@ -1803,6 +1803,7 @@ export const strings = {
     venuesEmpty: "No venues yet.",
     venueCreate: "Add venue",
     venueCreated: "Venue added",
+    venueCreateAnother: "Add another venue",
     venueSave: "Save venue",
     venueSaved: "Venue updated",
     venueNewHeading: "Add a venue",

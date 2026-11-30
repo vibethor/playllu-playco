@@ -10,7 +10,7 @@ import {
   toMapQuery,
 } from "@/lib/venues/mapsLink";
 import { toAdminErrorMessage } from "@/lib/admin/errors";
-import { mapFieldFromOutcome } from "@/lib/venues/mapField";
+import { mapFieldFromOutcome, storedMapField } from "@/lib/venues/mapField";
 import { appCapabilities } from "@/lib/db/capabilities";
 import type { DeleteState } from "@/app/admin/games/[id]/actions";
 import type { TransitionState } from "@/lib/admin/actionState";
@@ -161,13 +161,22 @@ export async function updateVenueAction(
   if (!venueId) return { status: "error", message: toAdminErrorMessage("VENUE_NOT_FOUND") };
   if (!name) return { status: "error", message: toAdminErrorMessage("VENUE_NAME_REQUIRED") };
 
+  const supabase = await createServerSupabaseClient();
+
   // The EDIT flow resolves a pasted link exactly as the create flow does —
   // the owner's item names both, and one of them behaving differently is how a
-  // feature gets reported as broken on the surface that was missed.
-  const mapField = await resolveMapField(String(formData.get("mapQuery") ?? ""));
+  // feature gets reported as broken on the surface that was missed. The box
+  // shows the saved link, so an unchanged one keeps its saved pin (30 Nov 2026).
+  const rawMap = String(formData.get("mapQuery") ?? "");
+  const { data: stored } = await supabase
+    .from("venues")
+    .select("map_url, map_query")
+    .eq("id", venueId)
+    .maybeSingle();
+  const kept = stored ? storedMapField(rawMap, stored) : null;
+  const mapField = kept ? { ok: true as const, ...kept } : await resolveMapField(rawMap);
   if (!mapField.ok) return { status: "error", message: mapField.message };
 
-  const supabase = await createServerSupabaseClient();
   const { error } = await supabase.rpc("admin_update_venue", {
     p_venue_id: venueId,
     p_name: name,
