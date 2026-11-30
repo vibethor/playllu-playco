@@ -29,15 +29,23 @@
  * it can be pointed anywhere. `169.254.169.254` is a metadata endpoint on every
  * major cloud; a block-list that forgot it would be worth nothing.
  */
-const ALLOWED_HOSTS = new Set([
-  "maps.app.goo.gl",
-  "goo.gl",
-  "maps.google.com",
-  "www.google.com",
-  "google.com",
-  "www.google.cz",
-  "google.cz",
-]);
+/** Google's link shortener. */
+const SHORT_HOSTS: ReadonlySet<string> = new Set(["maps.app.goo.gl", "goo.gl"]);
+
+/**
+ * GOOGLE'S OWN SITES, IN EVERY COUNTRY (the owner, 30 Nov 2026: a Cruzeiro
+ * share link would not save). The list used to name google.com and google.cz,
+ * from the Czech fork, so a link that landed on google.co.th or google.com.sg
+ * was refused mid-redirect. `google.` + a country ending (`de`, `co.th`,
+ * `com.sg`) or `com`, optionally `www.` or `maps.`, and nothing else: still an
+ * allow-list, still the SSRF boundary, anchored at both ends.
+ */
+const GOOGLE_HOST = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+
+function isAllowedHost(hostname: string): boolean {
+  return SHORT_HOSTS.has(hostname) || GOOGLE_HOST.test(hostname);
+}
+
 
 /** How long the redirect chase may take before we give up and say so. */
 export const RESOLVE_TIMEOUT_MS = 5_000;
@@ -66,7 +74,7 @@ export function isMapsUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!/^https?:\/\//i.test(trimmed)) return false;
   try {
-    return ALLOWED_HOSTS.has(new URL(trimmed).hostname.toLowerCase());
+    return isAllowedHost(new URL(trimmed).hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -76,8 +84,7 @@ export function isMapsUrl(value: string): boolean {
 export function isShortMapsUrl(value: string): boolean {
   const trimmed = value.trim();
   try {
-    const host = new URL(trimmed).hostname.toLowerCase();
-    return host === "maps.app.goo.gl" || host === "goo.gl";
+    return SHORT_HOSTS.has(new URL(trimmed).hostname.toLowerCase());
   } catch {
     return false;
   }

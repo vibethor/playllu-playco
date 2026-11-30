@@ -30,6 +30,19 @@ describe("isMapsUrl", () => {
     expect(isMapsUrl("Praha 3 Pražačka")).toBe(false);
   });
 
+  it("accepts Google's country sites, where a Maps link opened in Thailand lands", () => {
+    // The owner, 30 Nov 2026: adding Cruzeiro failed on a share link. The list
+    // still carried google.cz from the Czech fork and none of the domains a
+    // link resolves to outside Czechia.
+    for (const local of [
+      "https://www.google.co.th/maps/place/Cruzeiro/@13.7251899,100.593563,17z",
+      "https://www.google.com.sg/maps/place/Cruzeiro/@13.7251899,100.593563,17z",
+      "https://google.de/maps/place/X/@1,2",
+    ]) {
+      expect(isMapsUrl(local), `${local} was refused`).toBe(true);
+    }
+  });
+
   it("REFUSES A HOST THAT IS NOT GOOGLE'S — the SSRF boundary", () => {
     /*
      * This input becomes a server-side HTTP request. An allow-list is the only
@@ -42,6 +55,9 @@ describe("isMapsUrl", () => {
       "https://evil.example.com/maps/place/x/@1,2",
       "file:///etc/passwd",
       "https://maps.app.goo.gl.evil.com/abc",
+      "https://google.co.th.evil.com/maps/place/x/@1,2",
+      "https://notgoogle.com/maps/place/x/@1,2",
+      "https://google.evil/maps/place/x/@1,2",
     ]) {
       expect(isMapsUrl(hostile), `${hostile} was allowed`).toBe(false);
     }
@@ -124,6 +140,19 @@ describe("resolveMapsShareLink", () => {
     // Assert
     expect(out).toEqual({ ok: true, mapQuery: "50.0871,14.4695", from: "coordinates" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a short link that lands on Google's Thai site", async () => {
+    // Arrange
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(redirectTo("https://www.google.co.th/maps/place/Cruzeiro/@13.7251899,100.593563,17z"));
+
+    // Act
+    const out = await resolveMapsShareLink("https://maps.app.goo.gl/pyHngKTTc9CUDNCG6", fetchImpl as never);
+
+    // Assert
+    expect(out).toEqual({ ok: true, mapQuery: "13.72519,100.593563", from: "coordinates" });
   });
 
   it("resolves a LONG link without touching the network at all", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import {
   createVenueAction,
   updateVenueAction,
@@ -54,14 +54,38 @@ export function VenueForm({
   mapHref?: string | null;
 }) {
   const isEdit = venue !== undefined;
-  const [state, formAction] = useActionState(
+  const [state, formAction, isPending] = useActionState(
     isEdit ? updateVenueAction : createVenueAction,
     INITIAL,
   );
   const key = venue?.id ?? "new";
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /*
+   * SUBMITTED BY HAND, NOT `<form action>` (the owner, 30 Nov 2026: "I just
+   * added a Cruzeiro venue and it doesn't save it"). React 19 resets a form
+   * after its action runs, so when the save came back with an error every
+   * field was already empty: the message sat under a blank form and it looked
+   * as if nothing had happened. The game form had the same bug (18 Nov).
+   */
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
+  // A NEW venue clears the create form so the next one starts blank; an error
+  // or an edit keeps what was typed.
+  useEffect(() => {
+    if (!isEdit && state.status === "created") formRef.current?.reset();
+  }, [isEdit, state]);
 
   return (
-    <form action={formAction} data-testid={isEdit ? "venue-edit-form" : "venue-create-form"}>
+    <form
+      ref={formRef}
+      onSubmit={onSubmit}
+      data-testid={isEdit ? "venue-edit-form" : "venue-create-form"}
+    >
       {isEdit && <input type="hidden" name="venueId" value={venue.id} />}
 
       <div className={`grid gap-4 ${isEdit ? "" : "md:grid-cols-2 md:gap-x-6"}`}>
@@ -163,10 +187,16 @@ export function VenueForm({
         <PendingButton
           label={isEdit ? strings.admin.venueSave : strings.admin.venueCreate}
           testId={isEdit ? "venue-save" : "venue-create"}
+          pending={isPending}
         />
         {(state.status === "saved" || state.status === "created") && (
           <p data-testid="venue-saved" role="status" className="m-0 text-small text-accent">
             {state.status === "created" ? strings.admin.venueCreated : strings.admin.venueSaved}
+          </p>
+        )}
+        {(state.status === "saved" || state.status === "created") && state.message && (
+          <p data-testid="venue-saved-note" className="m-0 text-small text-muted">
+            {state.message}
           </p>
         )}
       </div>
