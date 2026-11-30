@@ -107,6 +107,16 @@ const ANALYTICS: CookieCategory = {
       purpose: "Keeps track of the current visit for the same purpose.",
       duration: "2 years",
     },
+    {
+      // Not a cookie: an entry in the browser's local storage. Listed here
+      // because it is stored on the device for measurement and follows the
+      // same consent (`components/analytics/FirstTouch.tsx`).
+      name: "playco-first-touch",
+      provider: "Playco (stored in your browser, not sent to anyone else)",
+      purpose:
+        "Remembers how you first reached the site — the link you followed and the first page you opened — so that if you create an account we know which channel brought you.",
+      duration: "Until you clear this site's data in your browser",
+    },
   ],
 };
 

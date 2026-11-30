@@ -22,6 +22,12 @@ import { COOKIES_VERSION_WITH_ANALYTICS } from "@/lib/legal";
 
 export const CONSENT_COOKIE = "hf-consent";
 
+/**
+ * Dispatched on `window` after the reader answers the banner, so code outside
+ * the banner (the first-touch note) can act on the new choice without a reload.
+ */
+export const CONSENT_CHANGED_EVENT = "hf:consent-changed";
+
 /** Texty pro web 9.3: "pamatovat si ji 12 měsíců". */
 export const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 

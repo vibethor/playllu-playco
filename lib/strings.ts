@@ -1704,6 +1704,8 @@ export const strings = {
     dashboardSignupsEmpty: "Nobody has signed up yet.",
     /** On every row of the players list: when the account was made. */
     playerJoined: "Joined {date}",
+    /** How the player first found us (`players.first_source`); absent when it was never recorded. */
+    playerFirstSource: "Came from {source}",
     tileRevenue: "Revenue (month)",
     quickActions: "Quick actions",
     quickCreateGame: "+ Create game",

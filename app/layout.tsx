@@ -11,6 +11,7 @@ import { GoogleTagManager } from "@next/third-parties/google";
 import { Footer } from "@/components/chrome/Footer";
 import { CookieConsent } from "@/components/consent/CookieConsent";
 import { SignUpEvent } from "@/components/analytics/SignUpEvent";
+import { FirstTouch } from "@/components/analytics/FirstTouch";
 import { SiteEvents } from "@/components/analytics/SiteEvents";
 import { capiConfig, registrationEventId } from "@/lib/analytics/metaCapi";
 import { consentBootstrapScript, gtmContainerId, userIdBootstrapScript } from "@/lib/analytics/gtm";
@@ -234,6 +235,8 @@ export default async function RootLayout({
                 cookies and, per 9.1, shows no banner at all.
               */}
               {gtmId && <CookieConsent />}
+              {/* How this visitor first arrived, kept only with analytics consent, written to the player at sign-up. */}
+              {gtmId && <FirstTouch />}
               {gtmId && (
                 <Suspense fallback={null}>
                   <SignUpEvent eventId={player ? registrationEventId(player.id) : null} capi={capiConfig() !== null} />

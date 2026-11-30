@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CountryFlag } from "@/components/flags/CountryFlag";
 import { PlayerTags } from "@/components/admin/players/PlayerTags";
+import { firstSourceLabel } from "@/lib/admin/players/firstSource";
 import { playerKind } from "@/lib/admin/players/segments";
 import { countryName } from "@/lib/auth/countries";
 import { formatDate, formatTime } from "@/lib/format";
@@ -42,6 +43,7 @@ export function PlayerHeader({
   });
   const country = countryName(player.country, "en");
   const skill = player.skill_level ? strings.admin.skillOptions[player.skill_level] : null;
+  const firstSource = firstSourceLabel(player);
 
   return (
     <>
@@ -121,6 +123,11 @@ export function PlayerHeader({
               </li>
             )}
             {skill && <li data-testid="admin-player-skill">{skill}</li>}
+            {firstSource && (
+              <li data-testid="admin-player-first-source">
+                {strings.admin.playerFirstSource.replace("{source}", firstSource)}
+              </li>
+            )}
             {kind !== "shadow" && (
               <li>
                 <time dateTime={player.created_at} data-testid="admin-player-joined" className="tabular-nums">
