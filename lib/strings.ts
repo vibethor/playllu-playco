@@ -2603,6 +2603,8 @@ export const strings = {
       addToGameFull: "{when} · {venue} · full",
       addToGameSubmit: "Add free spot",
       addToGameDone: "Added. They're in the roster with a free spot.",
+      addToGameToast: "{name} added to {game}.",
+      addToGameWhenWhere: "{when} · {venue}",
       addToGameEmpty: "No upcoming games to add them to.",
       addToGameNoneOpen: "Nothing to add: they are already in every upcoming game that has room.",
       actionsTitle: "Actions",

@@ -10,10 +10,10 @@ import { AddToGameForm } from "@/components/admin/players/AddToGameForm";
 describe("AddToGameForm", () => {
   it("keeps the form when every upcoming game is already taken", () => {
     // Arrange
-    const choices = [{ id: "g1", label: "Thu 19 Nov · Swish · already in", disabled: true }];
+    const choices = [{ id: "g1", label: "Thu 19 Nov · Swish · already in", title: "Thu 19 Nov · Swish", disabled: true }];
 
     // Act
-    const html = renderToStaticMarkup(<AddToGameForm playerId="p1" choices={choices} />);
+    const html = renderToStaticMarkup(<AddToGameForm playerId="p1" playerName="Steve" choices={choices} />);
 
     // Assert
     expect(html).toContain('data-testid="add-to-game-form"');
@@ -23,7 +23,7 @@ describe("AddToGameForm", () => {
 
   it("shows a plain line only when there are no upcoming games at all", () => {
     // Act
-    const html = renderToStaticMarkup(<AddToGameForm playerId="p1" choices={[]} />);
+    const html = renderToStaticMarkup(<AddToGameForm playerId="p1" playerName="Steve" choices={[]} />);
 
     // Assert
     expect(html).toContain('data-testid="add-to-game-empty"');

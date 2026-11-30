@@ -31,6 +31,8 @@ export interface PlayerAdminState {
   message?: string;
   /** The stored display name, when a rename succeeded (round 33, item 1). */
   name?: string;
+  /** The game a player was just added to, so the form's popup can name it (30 Nov 2026). */
+  gameId?: string;
 }
 
 /**
@@ -329,5 +331,5 @@ export async function addToGameAction(
   revalidatePath(`/admin/games/${gameId}`);
   revalidatePath(`/game/${gameId}`);
   revalidatePath("/games");
-  return { status: "done" };
+  return { status: "done", gameId };
 }
