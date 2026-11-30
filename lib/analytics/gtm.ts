@@ -176,12 +176,41 @@ export function userIdBootstrapScript(
   { internal = false }: { internal?: boolean } = {},
 ): string | null {
   if (!playerId) return null;
+  const safe = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
   const identity = { user_id: playerId, player_id: playerId };
-  const entry = JSON.stringify(internal ? { ...identity, traffic_type: INTERNAL_TRAFFIC } : identity).replace(
-    /</g,
-    "\\u003c",
-  );
-  return `window.dataLayer=window.dataLayer||[];window.dataLayer.push(${entry});`;
+  const entry = safe(internal ? { ...identity, traffic_type: INTERNAL_TRAFFIC } : identity);
+
+  /*
+   * ON THE GOOGLE TAG ITSELF, NOT ONLY IN THE DATA LAYER (30 Nov 2026). GTM's
+   * Google tag was given `user_id` in its settings and GA4's requests still
+   * carried none (cause not found), and a tag that sets it from inside GTM
+   * runs after the first page view has left. A `gtag('set')` queued here is
+   * processed before the container configures the tag, so the first request
+   * already carries it.
+   *
+   * `traffic_type` is set whatever the reader chose: it identifies no one and
+   * only takes staff out of the reports. The player id is set only once the
+   * stored choice allows analytics; with consent denied GA4 still sends
+   * cookieless pings, and an id on those would undo the refusal. A choice made
+   * later on the page is picked up by GTM's own tag, which waits for consent.
+   * The cookie is read here for the reason `consentBootstrapScript` reads it:
+   * this runs before any bundle.
+   */
+  const markInternal = internal ? `gtag('set',${safe({ traffic_type: INTERNAL_TRAFFIC })});` : "";
+  return `(function(w,d){
+w.dataLayer=w.dataLayer||[];
+w.dataLayer.push(${entry});
+function gtag(){w.dataLayer.push(arguments);}
+${markInternal}
+try{
+var m=('; '+d.cookie).split('; ${CONSENT_COOKIE}=');
+if(m.length<2)return;
+var c=JSON.parse(decodeURIComponent(m[1].split(';')[0]));
+if(typeof c!=='object'||c===null||c.analytics!==true)return;
+gtag('set',${safe({ user_id: playerId })});
+gtag('set','user_properties',${safe({ player_id: playerId })});
+}catch(e){}
+})(window,document);`;
 }
 
 /**
