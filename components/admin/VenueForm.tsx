@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import {
   createVenueAction,
   updateVenueAction,
@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { PendingButton } from "@/components/form/PendingButton";
 import { strings } from "@/lib/strings";
 import { VenuePhotoUpload } from "@/components/admin/VenuePhotoUpload";
+import { mapFieldDisplay } from "@/lib/venues/mapField";
 
 const INITIAL: VenueFormState = { status: "idle" };
 
@@ -41,6 +42,8 @@ export function VenueForm({
     id: string;
     name: string;
     map_query: string | null;
+    /** The Maps link as pasted — what the map box shows when there is one. */
+    map_url?: string | null;
     pitch_name: string | null;
     /** Round 42 — absent on a database without `20261106110000`. */
     address?: string | null;
@@ -54,10 +57,13 @@ export function VenueForm({
   mapHref?: string | null;
 }) {
   const isEdit = venue !== undefined;
-  const [state, formAction, isPending] = useActionState(
+  const [actionState, formAction, isPending] = useActionState(
     isEdit ? updateVenueAction : createVenueAction,
     INITIAL,
   );
+  // The result "Add another venue" put away; the form shows idle until the next save.
+  const [dismissed, setDismissed] = useState<VenueFormState | null>(null);
+  const state = dismissed === actionState ? INITIAL : actionState;
   const key = venue?.id ?? "new";
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -74,11 +80,16 @@ export function VenueForm({
     startTransition(() => formAction(data));
   }
 
-  // A NEW venue clears the create form so the next one starts blank; an error
-  // or an edit keeps what was typed.
-  useEffect(() => {
-    if (!isEdit && state.status === "created") formRef.current?.reset();
-  }, [isEdit, state]);
+  /*
+   * NOTHING CLEARS ON ITS OWN (the owner, 30 Nov 2026: "it saves it but I want
+   * to see what was originally there"). A new venue keeps its name, link and
+   * address on screen; "Add another venue" starts a blank one. Submitting the
+   * same name twice is refused by `admin_create_venue` (VENUE_EXISTS).
+   */
+  function startAnother() {
+    formRef.current?.reset();
+    setDismissed(actionState);
+  }
 
   return (
     <form
@@ -125,7 +136,7 @@ export function VenueForm({
           <input
             id={`map-${key}`}
             name="mapQuery"
-            defaultValue={venue?.map_query ?? ""}
+            defaultValue={venue ? mapFieldDisplay({ map_url: venue.map_url ?? null, map_query: venue.map_query }) : ""}
             data-testid="venue-map-input"
             className="field mt-1 w-full"
           />
@@ -198,6 +209,16 @@ export function VenueForm({
           <p data-testid="venue-saved-note" className="m-0 text-small text-muted">
             {state.message}
           </p>
+        )}
+        {!isEdit && state.status === "created" && (
+          <button
+            type="button"
+            onClick={startAnother}
+            data-testid="venue-create-another"
+            className="text-small font-semibold text-accent underline-offset-2 hover:underline"
+          >
+            {strings.admin.venueCreateAnother}
+          </button>
         )}
       </div>
 
