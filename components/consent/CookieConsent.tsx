@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useStrings } from "@/components/LocaleProvider";
 import { LinkedText } from "@/components/form/LinkedText";
 import { consentModeFor, pushDataLayer } from "@/lib/analytics/gtm";
-import { consentCookieValue, makeConsent, readConsentFrom, type Consent } from "@/lib/consent";
+import { CONSENT_CHANGED_EVENT, consentCookieValue, makeConsent, readConsentFrom, type Consent } from "@/lib/consent";
 
 /** The footer's "Cookie settings" link reopens the settings layer through this. */
 export const CONSENT_REOPEN_EVENT = "hf:consent-reopen";
@@ -112,6 +112,7 @@ export function CookieConsent() {
     setReopened(false);
     setLayer("banner");
     notifyConsentChanged();
+    window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
   }, []);
 
   const openSettings = useCallback(() => {

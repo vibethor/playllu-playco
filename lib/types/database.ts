@@ -369,6 +369,16 @@ export interface Database {
           referral_code: string;
           referred_by: string | null;
           referred_at: string | null;
+          /** PLAYCO: how the player first found us; set once by record_my_first_source. */
+          first_source: string | null;
+          first_medium: string | null;
+          first_campaign: string | null;
+          first_content: string | null;
+          first_landing_path: string | null;
+          first_referrer_host: string | null;
+          first_source_at: string | null;
+          /** PLAYCO: reserved for "how did you hear about us?"; nothing writes it yet. */
+          heard_from: string | null;
         };
         Insert: {
           id?: string;
@@ -1120,6 +1130,19 @@ export interface Database {
       /** PLAYCO: does a referral code belong to a player? Callable before sign-up. */
       referral_code_exists: {
         Args: { p_code: string };
+        Returns: boolean;
+      };
+
+      /** PLAYCO: write the signed-in player's first source once; false when already recorded or nothing to record. */
+      record_my_first_source: {
+        Args: {
+          p_source: string | null;
+          p_medium: string | null;
+          p_campaign: string | null;
+          p_content: string | null;
+          p_landing_path: string | null;
+          p_referrer_host: string | null;
+        };
         Returns: boolean;
       };
 

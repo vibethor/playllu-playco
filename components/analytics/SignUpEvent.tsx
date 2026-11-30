@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { recordFirstSource } from "@/app/signup/firstSource";
+import { readStoredFirstTouch } from "@/components/analytics/FirstTouch";
+import { parseFirstTouch } from "@/lib/analytics/firstTouch";
 import { SIGNED_UP_PARAM, pushDataLayer } from "@/lib/analytics/gtm";
 
 /**
@@ -31,6 +34,11 @@ export function SignUpEvent({ eventId = null, capi = false }: { eventId?: string
     // `event_id` lets GTM's Meta Pixel tag and the Conversions API count this once.
     pushDataLayer(eventId ? { event: "sign_up", event_id: eventId } : { event: "sign_up" });
     if (capi) void fetch("/api/meta/registration", { method: "POST", keepalive: true }).catch(() => undefined);
+
+    // How this player first found us, if the note exists (it only does with
+    // analytics consent). The server logs a failure; a new account never waits on it.
+    const firstTouch = parseFirstTouch(readStoredFirstTouch());
+    if (firstTouch) void recordFirstSource(firstTouch);
 
     const rest = new URLSearchParams(params.toString());
     rest.delete(SIGNED_UP_PARAM);
