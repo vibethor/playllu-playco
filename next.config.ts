@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { shareLinkRedirects } from "./lib/analytics/shareLink";
 import { oldHostRedirects } from "./lib/seo/oldHost";
 import { SECURITY_HEADERS } from "./lib/seo/securityHeaders";
 import { shortLinkRedirects } from "./shortLinks";
@@ -244,6 +245,8 @@ const nextConfig: NextConfig = {
       ...oldHostRedirects(),
       /* Marketing short links (`/reclub`, `/ig`, `/wa`) → the games list with UTM tags. See `shortLinks.ts`. */
       ...shortLinkRedirects(),
+      /* Links from the share controls (`/game/12/wa`, `/game/12/link`) → the game with UTM tags. See `lib/analytics/shareLink.ts`. */
+      ...shareLinkRedirects(),
     ];
   },
 };

@@ -1,4 +1,5 @@
 import { sharedGameId } from "@/lib/analytics/gtm";
+import { shareLinkUrl } from "@/lib/analytics/shareLink";
 import { whatsAppShareUrl } from "@/lib/games/share";
 import { getStrings } from "@/lib/i18n/server";
 
@@ -39,7 +40,7 @@ export async function ShareButton({
   const t = await getStrings();
   return (
     <a
-      href={whatsAppShareUrl({ venue, when, url, spots, full }, t)}
+      href={whatsAppShareUrl({ venue, when, url: shareLinkUrl(url, "whatsapp"), spots, full }, t)}
       target="_blank"
       rel="noopener noreferrer"
       data-testid="share-whatsapp"
