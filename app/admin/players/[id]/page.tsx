@@ -127,6 +127,9 @@ export default async function AdminPlayerPage({
           return {
             id: option.id,
             label,
+            title: t.addToGameWhenWhere
+              .replace("{when}", formatGameDateTime(option.startsAt))
+              .replace("{venue}", option.venue),
             disabled: option.disabledReason !== null,
           };
         },
@@ -286,7 +289,11 @@ export default async function AdminPlayerPage({
       {!isDeleted && (
         <Panel testId="admin-player-add-to-game" className="mt-4">
           <SectionHeading title={t.addToGameTitle} />
-          <AddToGameForm playerId={player.id} choices={addChoices} />
+          <AddToGameForm
+            playerId={player.id}
+            playerName={player.nickname}
+            choices={addChoices}
+          />
         </Panel>
       )}
     </>

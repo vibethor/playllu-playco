@@ -7,6 +7,8 @@ import {
   type PlayerAdminState,
 } from "@/app/admin/players/[id]/actions";
 import { chipPrimary } from "@/components/admin/players/controlStyles";
+import { Toast } from "@/components/Toast";
+import { addedToGameMessage } from "@/lib/admin/players/addToGame";
 import { strings } from "@/lib/strings";
 
 const INITIAL: PlayerAdminState = { status: "idle" };
@@ -14,6 +16,8 @@ const INITIAL: PlayerAdminState = { status: "idle" };
 export interface AddToGameChoice {
   id: string;
   label: string;
+  /** When and where, for the popup: "Sat 5 Dec, 17:00 · Swish Elite 50". */
+  title: string;
   disabled: boolean;
 }
 
@@ -21,16 +25,30 @@ export interface AddToGameChoice {
  * PLAYCO (owner, 17 Nov 2026): add this player to an upcoming game, free. The choices come from
  * `addToGameOptions` (published, not started, soonest first); a game they are already in, or a full one, is shown
  * but cannot be picked.
+ *
+ * Owner, 30 Nov 2026: a successful add also raises a popup naming the player and the game, because the only other
+ * sign was the game greying out in the list.
  */
 export function AddToGameForm({
   playerId,
+  playerName,
   choices,
 }: {
   playerId: string;
+  playerName: string;
   choices: AddToGameChoice[];
 }) {
   const [state, formAction] = useActionState(addToGameAction, INITIAL);
   const firstOpen = choices.find((choice) => !choice.disabled);
+  const toastMessage =
+    state.status === "done" && state.gameId
+      ? addedToGameMessage(
+          strings.admin.playersHub.addToGameToast,
+          choices,
+          state.gameId,
+          playerName,
+        )
+      : null;
 
   /*
    * Only a list with no upcoming games at all swaps the form for a line of text. When every game is "already in" or
@@ -98,6 +116,11 @@ export function AddToGameForm({
           {state.message}
         </p>
       )}
+      <Toast
+        message={toastMessage}
+        closeLabel={strings.common.dismiss}
+        testId="add-to-game-toast"
+      />
     </form>
   );
 }

@@ -57,3 +57,24 @@ export function addToGameOptions(
       };
     });
 }
+
+/** A game as the add-to-game popup names it: when and where, without the dropdown's "spots left" suffix. */
+export interface AddToGameTitle {
+  id: string;
+  title: string;
+}
+
+/**
+ * The popup after an admin adds a player to a game (owner, 30 Nov 2026: the list only greyed the game out, so he
+ * checked the games page to be sure). `null` when the game is no longer in the list, so no popup names the wrong one.
+ */
+export function addedToGameMessage(
+  template: string,
+  choices: readonly AddToGameTitle[],
+  gameId: string,
+  playerName: string,
+): string | null {
+  const game = choices.find((choice) => choice.id === gameId);
+  if (!game) return null;
+  return template.replace("{name}", playerName).replace("{game}", game.title);
+}

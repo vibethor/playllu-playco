@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addToGameOptions } from "@/lib/admin/players/addToGame";
+import { addToGameOptions, addedToGameMessage } from "@/lib/admin/players/addToGame";
 
 /**
  * The games an admin can add a player to (owner, 17 Nov 2026: "add them to an upcoming game"): published or full,
@@ -59,5 +59,33 @@ describe("addToGameOptions", () => {
 
     // Assert
     expect(option!.spotsLeft).toBe(13);
+  });
+});
+
+/**
+ * Owner, 30 Nov 2026: adding a player from their profile only greyed the game out in the list; he had to open the
+ * games page to see it had worked. A popup now names who was added to which game.
+ */
+describe("addedToGameMessage", () => {
+  const TEMPLATE = "{name} added to {game}.";
+  const choices = [
+    { id: "g1", title: "Sat 5 Dec, 17:00 · Swish Elite 50" },
+    { id: "g2", title: "Sun 6 Dec, 17:00 · Asoke" },
+  ];
+
+  it("names the player and the game they were added to", () => {
+    // Act
+    const message = addedToGameMessage(TEMPLATE, choices, "g2", "Steve");
+
+    // Assert
+    expect(message).toBe("Steve added to Sun 6 Dec, 17:00 · Asoke.");
+  });
+
+  it("returns null for a game that is not in the list", () => {
+    // Act
+    const message = addedToGameMessage(TEMPLATE, choices, "gone", "Steve");
+
+    // Assert
+    expect(message).toBeNull();
   });
 });
