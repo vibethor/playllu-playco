@@ -119,6 +119,7 @@ describe("adminNavLinks", () => {
     expect(adminNavLinks()).toEqual([
       { href: "/admin", label: strings.admin.navDashboard },
       { href: "/admin/games", label: strings.admin.navGames },
+      { href: "/admin/schedule", label: strings.admin.navSchedule },
       { href: "/admin/players", label: strings.admin.navPlayers },
       { href: "/admin/stats", label: strings.admin.navStats },
       { href: "/admin/venues", label: strings.admin.venuesTitle },
