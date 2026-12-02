@@ -190,6 +190,70 @@ select pg_temp.ok(
      from public.games g join chain using (id)),
   'ticking again adds one week after the newest game, nothing more');
 
+-- =============================================================================
+-- NO DUPLICATES (Jachym, 2 Dec 2026: two Friday and two Tuesday games appeared)
+-- =============================================================================
+
+-- D repeats; E is a one-off the admin made by hand in D's next-week slot.
+insert into public.games (id, venue, venue_id, starts_at, capacity, price_thb, status, game_number,
+                          format, surface, duration_minutes, language, repeats_weekly) values
+  ('eb000000-0000-0000-0000-0000000ed001'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   date_trunc('minute', now()) + interval '15 hours', 18, 300, 'published', 980011, '6v6', 'indoor', 120, 'en-th', true),
+  ('eb000000-0000-0000-0000-0000000ed002'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   ((((date_trunc('minute', now()) + interval '15 hours') at time zone public.app_timezone()) + interval '7 days')
+      at time zone public.app_timezone()),
+   18, 300, 'published', 980012, '6v6', 'indoor', 120, 'en-th', false);
+
+select pg_temp.sweep_as('a0000000-0000-0000-0000-0000000eeb01');
+
+select pg_temp.ok(
+  (select count(*) = 0 from public.games where repeats_from = 'eb000000-0000-0000-0000-0000000ed001'),
+  'a slot already taken at the same venue and time is not filled a second time');
+
+-- F repeats; the sweep makes F's next week; the admin deletes that week.
+insert into public.games (id, venue, venue_id, starts_at, capacity, price_thb, status, game_number,
+                          format, surface, duration_minutes, language, repeats_weekly) values
+  ('eb000000-0000-0000-0000-0000000ef001'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   date_trunc('minute', now()) + interval '18 hours', 18, 300, 'published', 980021, '6v6', 'indoor', 120, 'en-th', true);
+
+select pg_temp.sweep_as('a0000000-0000-0000-0000-0000000eeb01');
+
+select pg_temp.act_as('a0000000-0000-0000-0000-0000000eeb01');
+select public.admin_delete_game(
+  (select id from public.games where repeats_from = 'eb000000-0000-0000-0000-0000000ef001'));
+select pg_temp.reset();
+
+select pg_temp.sweep_as('a0000000-0000-0000-0000-0000000eeb01');
+
+select pg_temp.ok(
+  (select count(*) = 0 from public.games where repeats_from = 'eb000000-0000-0000-0000-0000000ef001'),
+  'a deleted week is not made again by the next sweep');
+
+select pg_temp.ok(
+  (select not repeats_weekly from public.games where id = 'eb000000-0000-0000-0000-0000000ef001'),
+  'deleting the newest week of a series stops the series');
+
+-- G -> G2 -> G3, then the middle week is deleted.
+insert into public.games (id, venue, venue_id, starts_at, capacity, price_thb, status, game_number,
+                          format, surface, duration_minutes, language, repeats_weekly, repeats_from) values
+  ('eb000000-0000-0000-0000-0000000ec001'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   now() + interval '3 days', 18, 300, 'published', 980031, '6v6', 'indoor', 120, 'en-th', true, null),
+  ('eb000000-0000-0000-0000-0000000ec002'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   now() + interval '10 days', 18, 300, 'published', 980032, '6v6', 'indoor', 120, 'en-th', true,
+   'eb000000-0000-0000-0000-0000000ec001'::uuid),
+  ('eb000000-0000-0000-0000-0000000ec003'::uuid, 'Weekly Hall', 'eb000000-0000-0000-0000-0000000fe001'::uuid,
+   now() + interval '17 days', 18, 300, 'published', 980033, '6v6', 'indoor', 120, 'en-th', true,
+   'eb000000-0000-0000-0000-0000000ec002'::uuid);
+
+select pg_temp.act_as('a0000000-0000-0000-0000-0000000eeb01');
+select public.admin_delete_game('eb000000-0000-0000-0000-0000000ec002');
+select pg_temp.reset();
+
+select pg_temp.ok(
+  (select repeats_from = 'eb000000-0000-0000-0000-0000000ec001' and repeats_weekly
+     from public.games where id = 'eb000000-0000-0000-0000-0000000ec003'),
+  'deleting a week in the middle keeps the series joined and running');
+
 select seq, label, case when passed then 'PASS' else 'FAIL' end as result, detail
 from _results order by seq;
 
