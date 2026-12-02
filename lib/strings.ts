@@ -1649,6 +1649,29 @@ export const strings = {
     exportCsv: "Export CSV",
     navTopups: "Top-ups",
     navSite: "Home page",
+    navSchedule: "Schedule",
+
+    // --- the weekly schedule (owner, 2 Dec 2026) ----------------------------
+    schedule: {
+      title: "Schedule",
+      lede: "Every weekly game. Next week's copy is made automatically until you stop it here.",
+      ledeEmpty: "No weekly games yet. Tick “Make this game recurring?” on a game to start one.",
+      addWeekly: "Add a weekly game",
+      repeatingTitle: "Repeating",
+      stoppedTitle: "Stopped",
+      stoppedHint: "No new weeks are made. Games already on the list still run — cancel them from their own page.",
+      slot: "Every {weekday} · {time}",
+      details: "{venue} · {length} min · {format} · {price} · {capacity} spots",
+      upcomingLabel: "On the list",
+      noUpcoming: "Nothing on the list yet — next week is made by the morning run.",
+      lastGame: "Last game {date}",
+      booked: "{taken}/{capacity}",
+      cancelled: "Cancelled",
+      edit: "Change",
+      editHint: "Edits the newest game; every later week copies it.",
+      stop: "Stop repeating",
+      resume: "Repeat again",
+    },
 
     // --- site settings (§6) --------------------------------------------------
     siteTitle: "Home page",

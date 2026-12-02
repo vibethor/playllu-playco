@@ -21,15 +21,28 @@ export async function applyRepeatsWeekly(
   gameId: string,
   repeats: boolean,
 ): Promise<void> {
+  const error = await setRepeatsWeekly(supabase, gameId, repeats);
+  if (error) {
+    console.error("set_game_repeats_weekly failed", error);
+    return;
+  }
+  if (repeats) await extendWeeklyGames(supabase);
+}
+
+/**
+ * Tick or untick a game and every later copy of it. Returns the database's error message, or null.
+ * For callers that must tell the admin it failed (the Schedule's switch) rather than carry on.
+ */
+export async function setRepeatsWeekly(
+  supabase: AnyClient,
+  gameId: string,
+  repeats: boolean,
+): Promise<string | null> {
   const { error } = await supabase.rpc("set_game_repeats_weekly", {
     p_game_id: gameId,
     p_repeats: repeats,
   });
-  if (error) {
-    console.error("set_game_repeats_weekly failed", error.message);
-    return;
-  }
-  if (repeats) await extendWeeklyGames(supabase);
+  return error ? error.message : null;
 }
 
 export async function extendWeeklyGames(supabase: AnyClient): Promise<number | null> {

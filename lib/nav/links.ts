@@ -102,6 +102,8 @@ export function adminNavLinks(): NavLink[] {
      */
     { href: "/admin", label: strings.admin.navDashboard },
     { href: "/admin/games", label: strings.admin.navGames },
+    // The weekly series behind the games list (owner, 2 Dec 2026), next to the games they make.
+    { href: "/admin/schedule", label: strings.admin.navSchedule },
     { href: "/admin/players", label: strings.admin.navPlayers },
     /*
      * ~~Top-ups.~~ REMOVED (round 13, item 8). Its whole job was matching a
